@@ -1,0 +1,25 @@
+# ──────────────────────────────────────────────
+# CODEOWNERS — Plataforma de Empleabilidad RH
+# Ajusta los nombres de usuario/grupo según tu GitLab.
+# ──────────────────────────────────────────────
+
+# Todo el repositorio: el mantenedor principal aprueba cualquier cambio
+*                               @david.burgos
+
+# Rutas de base de datos y migraciones — requieren revisión técnica
+/database/                      @david.burgos
+
+# Pipeline CI/CD y configuración del proyecto
+/.gitlab-ci.yml                 @david.burgos
+/.gitlab/                       @david.burgos
+
+# Modelos y lógica de negocio
+/app/Models/                    @david.burgos
+/app/Http/Controllers/          @david.burgos
+
+# Vistas y frontend
+/resources/views/               @david.burgos
+/resources/css/                 @david.burgos
+
+# Rutas
+/routes/                        @david.burgos

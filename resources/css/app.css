@@ -1,0 +1,55 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { font-feature-settings: 'cv11', 'ss01'; }
+    body { @apply bg-surface text-slate-800 antialiased; }
+    h1,h2,h3,h4 { @apply font-semibold tracking-tight; }
+}
+
+@layer components {
+    .btn-primary {
+        @apply inline-flex items-center justify-center px-5 py-2.5 bg-brand-600 text-white
+               text-sm font-semibold rounded-xl shadow-sm hover:bg-brand-700 active:scale-95
+               focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2
+               transition-all duration-150 cursor-pointer;
+    }
+    .btn-secondary {
+        @apply inline-flex items-center justify-center px-5 py-2.5 bg-white text-slate-700
+               text-sm font-semibold rounded-xl border border-slate-200 shadow-sm
+               hover:bg-slate-50 active:scale-95
+               focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2
+               transition-all duration-150 cursor-pointer;
+    }
+    .btn-danger {
+        @apply inline-flex items-center justify-center px-5 py-2.5 bg-red-600 text-white
+               text-sm font-semibold rounded-xl shadow-sm hover:bg-red-700 active:scale-95
+               focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2
+               transition-all duration-150 cursor-pointer;
+    }
+    .card {
+        @apply bg-white rounded-2xl border border-slate-100 shadow-card p-6;
+    }
+    .card-hover {
+        @apply card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200;
+    }
+    .badge            { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold; }
+    .badge-green      { @apply bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200; }
+    .badge-blue       { @apply bg-blue-50 text-blue-700 ring-1 ring-blue-200; }
+    .badge-red        { @apply bg-red-50 text-red-700 ring-1 ring-red-200; }
+    .badge-gray       { @apply bg-slate-100 text-slate-500; }
+    .badge-violet     { @apply bg-violet-50 text-violet-700 ring-1 ring-violet-200; }
+    .badge-yellow     { @apply bg-amber-50 text-amber-700 ring-1 ring-amber-200; }
+
+    .form-section     { @apply card space-y-5; }
+    .section-title    { @apply text-sm font-semibold text-slate-500 uppercase tracking-widest mb-4; }
+
+    .stat-card {
+        @apply card flex flex-col gap-1;
+    }
+    .stat-value { @apply text-3xl font-bold text-slate-800; }
+    .stat-label { @apply text-sm text-slate-500; }
+}

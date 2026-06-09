@@ -1,0 +1,96 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  APP_NAME: "rh-plataforma-empleabilidad"
+  PHP_VERSION: "8.3"
+
+# ──────────────────────────────────────────────
+# STAGE: build
+# ──────────────────────────────────────────────
+build_app:
+  stage: build
+  image: php:8.3-cli
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq unzip git
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - composer --version
+  script:
+    - composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
+    - cp .env.example .env
+    - php artisan key:generate
+  artifacts:
+    paths:
+      - vendor/
+      - .env
+    expire_in: 1 hour
+  cache:
+    key: "$CI_COMMIT_REF_SLUG-composer"
+    paths:
+      - vendor/
+
+# ──────────────────────────────────────────────
+# STAGE: test
+# ──────────────────────────────────────────────
+run_tests:
+  stage: test
+  image: php:8.3-cli
+  needs: [build_app]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq unzip git
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - composer install --no-interaction --prefer-dist
+    - cp .env.example .env
+    - php artisan key:generate
+  script:
+    - php artisan migrate --force --env=testing
+    - php artisan test --env=testing
+  dependencies:
+    - build_app
+
+lint:
+  stage: test
+  image: php:8.3-cli
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq unzip git
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - composer install --no-interaction --prefer-dist
+  script:
+    - ./vendor/bin/pint --test
+
+# ──────────────────────────────────────────────
+# STAGE: deploy
+# ──────────────────────────────────────────────
+deploy_prod:
+  stage: deploy
+  image: alpine:latest
+  needs: [run_tests, lint]
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "Desplegando $APP_NAME a producción..."
+    - rsync -az --delete
+        --exclude='.env'
+        --exclude='storage/logs'
+        --exclude='node_modules'
+        ./ $DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH
+    - ssh $DEPLOY_USER@$DEPLOY_HOST "cd $DEPLOY_PATH && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache"
+    - echo "Despliegue completado."
+  environment:
+    name: production
+    url: $APP_URL
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+  # Variables requeridas (definir en GitLab > Settings > CI/CD > Variables):
+  # SSH_PRIVATE_KEY  — clave privada SSH al servidor (Protected + Masked)
+  # DEPLOY_HOST      — host/IP del servidor (Protected)
+  # DEPLOY_USER      — usuario SSH (Protected)
+  # DEPLOY_PATH      — ruta destino en el servidor (Protected)
+  # APP_URL          — URL pública de la app (Protected)
