@@ -9,21 +9,28 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // MySQL no soporta modificar ENUMs directamente con Blueprint,
-        // así que usamos ALTER TABLE para ampliar los valores
-        DB::statement("ALTER TABLE vacancy_candidates MODIFY COLUMN status ENUM('applied','saved','contacted','rejected') NOT NULL DEFAULT 'applied'");
+        // MySQL: ampliar el ENUM para incluir 'applied'. SQLite no usa ENUM (acepta cualquier string).
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE vacancy_candidates MODIFY COLUMN status ENUM('applied','saved','contacted','rejected') NOT NULL DEFAULT 'applied'");
+        }
 
         Schema::table('vacancy_candidates', function (Blueprint $table) {
-            $table->text('cover_letter')->nullable()->after('notes');
-            $table->timestamp('applied_at')->nullable()->after('cover_letter');
+            if (! Schema::hasColumn('vacancy_candidates', 'cover_letter')) {
+                $table->text('cover_letter')->nullable()->after('notes');
+            }
+            if (! Schema::hasColumn('vacancy_candidates', 'applied_at')) {
+                $table->timestamp('applied_at')->nullable()->after('cover_letter');
+            }
         });
     }
 
     public function down(): void
     {
         Schema::table('vacancy_candidates', function (Blueprint $table) {
-            $table->dropColumn(['cover_letter', 'applied_at']);
+            $table->dropColumn(array_filter(['cover_letter', 'applied_at'], fn($c) => Schema::hasColumn('vacancy_candidates', $c)));
         });
-        DB::statement("ALTER TABLE vacancy_candidates MODIFY COLUMN status ENUM('saved','contacted','rejected') NOT NULL DEFAULT 'saved'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE vacancy_candidates MODIFY COLUMN status ENUM('saved','contacted','rejected') NOT NULL DEFAULT 'saved'");
+        }
     }
 };
